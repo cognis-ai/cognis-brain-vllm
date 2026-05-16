@@ -80,6 +80,10 @@ Planned (Phase 6):
 - `deploy/cognis/` — Kustomize overlays for the `vllm.cognisai.com` deployment
 - Possibly `tools/cognis/lora_*.py` — thin operational helpers for `POST /v1/load_lora_adapter` (only if Bridge can't call vLLM's REST API directly, which it currently can)
 
+## Cost policy
+
+This fork inherits Cognis's managed-SaaS cost policy — see `../cognis-platform/docs/specs/cost-policy.md` for the full per-fork list and rationale. `cognis-brain-vllm` has NO Cognis-billable SaaS DSNs to gate — vLLM is pure inference infra with no SaaS telemetry hooks upstream. There's nothing to unset; the policy still applies if a future upstream rebase introduces one.
+
 ## What NOT to do
 
 - Don't `pip install`, `uv pip install`, or `poetry install` during fork-ops or template work — vLLM's deps are heavy CUDA + Torch
