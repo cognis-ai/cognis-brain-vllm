@@ -1,0 +1,48 @@
+# =============================================================================
+# Cognis Brain — vLLM inference image
+# Wraps upstream vLLM with Cognis-recommended runtime flags and env defaults.
+# Zero source edits (vLLM upstream is pure infra; LoRA load/unload is native).
+# Production deploy: Modal / Runpod / Lambda Cloud — see cognis-platform/docs/setup-brain.md.
+# =============================================================================
+FROM vllm/vllm-openai:latest
+
+LABEL maintainer="Cognis AI <support@cognisai.com>"
+LABEL org.opencontainers.image.source="https://github.com/cognis-ai/cognis-brain-vllm"
+LABEL org.opencontainers.image.title="Cognis Brain — vLLM"
+LABEL org.opencontainers.image.description="Cognis Brain LLM-serving image. Forked from vllm-project/vllm (Apache-2.0). Multi-LoRA serving for Cognis tenants behind the LiteLLM proxy."
+LABEL org.opencontainers.image.vendor="Cognis AI"
+
+# Cognis runtime flags. Bridge calls /v1/load_lora_adapter to attach per-
+# tenant LoRAs at runtime; --enable-lora flag must be on at boot.
+ENV VLLM_ALLOW_RUNTIME_LORA_UPDATING=1 \
+    VLLM_API_KEY="" \
+    VLLM_USAGE_STATS_ENABLED=false \
+    DO_NOT_TRACK=1
+
+# Defaults — override per deployment. Llama 3.1 70B Instruct fits in
+# H100 80GB with --max-loras 16; for cheaper rollout, swap to 8B base
+# (cognis-brain-axolotl can fine-tune against both).
+#   BRAIN_BASE_MODEL — what vLLM serves as the base
+#   BRAIN_MAX_LORAS — how many concurrent tenant LoRAs in memory
+#   BRAIN_MAX_LORA_RANK — caps the rank dimension (16 = good default)
+ENV BRAIN_BASE_MODEL=meta-llama/Llama-3.1-70B-Instruct \
+    BRAIN_MAX_LORAS=16 \
+    BRAIN_MAX_LORA_RANK=32 \
+    BRAIN_MAX_MODEL_LEN=8192
+
+EXPOSE 8000
+
+# Bridge calls /v1/load_lora_adapter against this server. The API key is
+# shared (Bridge holds VLLM_SHARED_KEY in its env); isolation is per-LoRA-
+# name, not per-API-key.
+ENTRYPOINT ["python3", "-m", "vllm.entrypoints.openai.api_server"]
+CMD [\
+  "--model", "meta-llama/Llama-3.1-70B-Instruct", \
+  "--enable-lora", \
+  "--max-loras", "16", \
+  "--max-lora-rank", "32", \
+  "--enable-prefix-caching", \
+  "--max-model-len", "8192", \
+  "--host", "0.0.0.0", \
+  "--port", "8000" \
+]
