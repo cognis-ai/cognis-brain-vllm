@@ -1,3 +1,7 @@
+# DEPRECATED ⚰️
+
+This soft-fork is retired. Use the consolidated cognis-brain product (vLLM pinned image + reused Voice RAG + deferred Axolotl) instead.
+
 <!-- markdownlint-disable MD001 MD041 -->
 <p align="center">
   <picture>
